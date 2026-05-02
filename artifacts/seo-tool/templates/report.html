@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}SEO Report — {{ audit.url }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div>
+      <a href="/" class="text-sm text-slate-400 hover:text-brand-600 flex items-center gap-1 mb-2 transition-colors">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        New Audit
+      </a>
+      <h1 class="text-xl font-bold text-slate-900 break-all">{{ audit.url }}</h1>
+      <p class="text-sm text-slate-400 mt-1">Audited {{ audit.created_at.strftime('%B %d, %Y at %H:%M UTC') }}</p>
+    </div>
+    <a href="/audit/{{ audit.id }}/download"
+       class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+      Download PDF
+    </a>
+  </div>
+
+  {% set seo = report.seo %}
+  {% set perf = report.performance %}
+  {% set scraped = report.scraped %}
+  {% set score = seo.overall_score %}
+  {% set stats = seo.stats %}
+
+  <!-- Score + Stats Bar -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
+
+    <!-- Score Ring -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-center">
+      <div class="relative w-28 h-28 mb-3">
+        <svg class="w-28 h-28 -rotate-90" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="12"/>
+          <circle cx="60" cy="60" r="50" fill="none"
+            stroke="{% if score >= 80 %}#22c55e{% elif score >= 50 %}#f59e0b{% else %}#ef4444{% endif %}"
+            stroke-width="12"
+            stroke-linecap="round"
+            stroke-dasharray="{{ (score / 100 * 314.16)|round(1) }} 314.16"
+          />
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span class="text-3xl font-extrabold {% if score >= 80 %}text-green-600{% elif score >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">{{ score }}</span>
+          <span class="text-xs text-slate-400 font-medium">/100</span>
+        </div>
+      </div>
+      <p class="font-semibold text-slate-700 text-sm">SEO Score</p>
+      <p class="text-xs text-slate-400 mt-1">
+        {% if score >= 80 %}Good{% elif score >= 50 %}Needs Work{% else %}Poor{% endif %}
+      </p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="md:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-4">
+      {% set stat_items = [
+        ('Word Count', stats.word_count, ''),
+        ('Title Length', stats.title_length ~ ' chars', ''),
+        ('Meta Desc', stats.meta_desc_length ~ ' chars', ''),
+        ('H1 Tags', stats.h1_count, ''),
+        ('Images', stats.image_count, ''),
+        ('Internal Links', stats.internal_link_count, ''),
+      ] %}
+      {% for label, value, _ in stat_items %}
+      <div class="bg-white border border-slate-200 rounded-xl p-4">
+        <p class="text-xs text-slate-400 font-medium mb-1">{{ label }}</p>
+        <p class="text-xl font-bold text-slate-800">{{ value }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Issues Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+    <!-- Critical Issues -->
+    <div class="bg-white border border-red-200 rounded-2xl overflow-hidden">
+      <div class="bg-red-50 px-5 py-3 border-b border-red-100 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+        <h2 class="font-semibold text-red-700 text-sm">Critical Issues ({{ seo.issues|length }})</h2>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% if seo.issues %}
+          {% for item in seo.issues %}
+          <div class="px-5 py-4">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">{{ item.category }}</p>
+            <p class="text-sm text-slate-800 mb-1.5">{{ item.message }}</p>
+            <p class="text-xs text-slate-500 leading-relaxed">💡 {{ item.recommendation }}</p>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="px-5 py-6 text-center text-sm text-slate-400">No critical issues found.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Warnings -->
+    <div class="bg-white border border-amber-200 rounded-2xl overflow-hidden">
+      <div class="bg-amber-50 px-5 py-3 border-b border-amber-100 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        <h2 class="font-semibold text-amber-700 text-sm">Warnings ({{ seo.warnings|length }})</h2>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% if seo.warnings %}
+          {% for item in seo.warnings %}
+          <div class="px-5 py-4">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">{{ item.category }}</p>
+            <p class="text-sm text-slate-800 mb-1.5">{{ item.message }}</p>
+            <p class="text-xs text-slate-500 leading-relaxed">💡 {{ item.recommendation }}</p>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="px-5 py-6 text-center text-sm text-slate-400">No warnings found.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Passing -->
+    <div class="bg-white border border-green-200 rounded-2xl overflow-hidden">
+      <div class="bg-green-50 px-5 py-3 border-b border-green-100 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+        <h2 class="font-semibold text-green-700 text-sm">Passing ({{ seo.good|length }})</h2>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% if seo.good %}
+          {% for item in seo.good %}
+          <div class="px-5 py-3 flex items-start gap-3">
+            <svg class="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+            </svg>
+            <div>
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">{{ item.category }}</p>
+              <p class="text-sm text-slate-700 mt-0.5">{{ item.message }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="px-5 py-6 text-center text-sm text-slate-400">No passing checks yet.</div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Performance + Keywords Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+    <!-- Performance -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h2 class="font-semibold text-slate-800">Performance Metrics</h2>
+        {% if perf.note %}
+        <p class="text-xs text-slate-400 mt-1">{{ perf.note }}</p>
+        {% endif %}
+      </div>
+      {% if perf.available %}
+      <div class="p-6 space-y-4">
+        {% if perf.scores %}
+        <div class="grid grid-cols-2 gap-3">
+          {% for key, val in perf.scores.items() %}
+          {% if val is not none %}
+          <div class="border border-slate-100 rounded-xl p-3">
+            <p class="text-xs text-slate-400 mb-1">{{ key.replace('_', ' ').title() }}</p>
+            <div class="flex items-center gap-2">
+              <span class="text-lg font-bold {% if val >= 90 %}text-green-600{% elif val >= 50 %}text-amber-500{% else %}text-red-500{% endif %}">{{ val }}</span>
+              <span class="text-xs text-slate-400">/100</span>
+            </div>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="space-y-2 pt-2">
+          {% for key, val in perf.metrics.items() %}
+          {% if val and val != 'N/A' %}
+          <div class="flex justify-between text-sm">
+            <span class="text-slate-500">{{ key.upper().replace('_', ' ') }}</span>
+            <span class="font-medium text-slate-800">{{ val }}</span>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <div class="p-6 text-sm text-slate-400">
+        {{ perf.error or 'Performance data not available.' }}
+        {% if perf.note %}<br/><span class="text-xs mt-1 block">{{ perf.note }}</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Keywords -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h2 class="font-semibold text-slate-800">Top Keywords</h2>
+        <p class="text-xs text-slate-400 mt-1">Most frequent words in page content</p>
+      </div>
+      <div class="p-6">
+        {% if seo.keywords %}
+        <div class="space-y-2">
+          {% for kw in seo.keywords[:12] %}
+          <div class="flex items-center gap-3">
+            <span class="text-sm text-slate-700 w-24 font-medium truncate">{{ kw.keyword }}</span>
+            <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div class="h-2 rounded-full bg-brand-500 transition-all"
+                   style="width: {{ [(kw.density * 10)|round|int, 100]|min }}%"></div>
+            </div>
+            <span class="text-xs text-slate-400 w-16 text-right">{{ kw.count }}x / {{ kw.density }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-slate-400">No keywords extracted.</p>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Meta Suggestions -->
+  {% if seo.suggested_title or seo.suggested_description %}
+  <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden mb-8">
+    <div class="px-6 py-4 border-b border-slate-100">
+      <h2 class="font-semibold text-slate-800">Suggested Meta Tags</h2>
+      <p class="text-xs text-slate-400 mt-1">AI-assisted improvements based on your page content and keywords</p>
+    </div>
+    <div class="p-6 space-y-4">
+      {% if seo.suggested_title %}
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Suggested Title</label>
+          <span class="text-xs text-slate-400">{{ seo.suggested_title|length }} chars</span>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm text-slate-800 font-medium">
+          {{ seo.suggested_title }}
+        </div>
+        <p class="text-xs text-slate-400 mt-1">&lt;title&gt;{{ seo.suggested_title }}&lt;/title&gt;</p>
+      </div>
+      {% endif %}
+      {% if seo.suggested_description %}
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Suggested Meta Description</label>
+          <span class="text-xs text-slate-400">{{ seo.suggested_description|length }} chars</span>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm text-slate-800">
+          {{ seo.suggested_description }}
+        </div>
+        <p class="text-xs text-slate-400 mt-1">&lt;meta name="description" content="{{ seo.suggested_description }}"&gt;</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Page Details -->
+  <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden mb-8">
+    <div class="px-6 py-4 border-b border-slate-100">
+      <h2 class="font-semibold text-slate-800">Page Details</h2>
+    </div>
+    <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+      <div>
+        <p class="text-xs text-slate-400 font-medium mb-1">Title Tag</p>
+        <p class="text-slate-800">{{ scraped.title or '(not set)' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-slate-400 font-medium mb-1">Meta Description</p>
+        <p class="text-slate-800">{{ scraped.meta_description or '(not set)' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-slate-400 font-medium mb-1">Canonical URL</p>
+        <p class="text-slate-800 break-all">{{ scraped.canonical or '(not set)' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-slate-400 font-medium mb-1">Lang Attribute</p>
+        <p class="text-slate-800">{{ scraped.lang or '(not set)' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-slate-400 font-medium mb-1">H1 Heading(s)</p>
+        <p class="text-slate-800">{{ scraped.h1_tags|join(', ') if scraped.h1_tags else '(none found)' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-slate-400 font-medium mb-1">Open Graph Title</p>
+        <p class="text-slate-800">{{ scraped.og_title or '(not set)' }}</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

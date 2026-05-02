@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}SEO Audit Tool — Analyze Any Website{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+  <!-- Hero -->
+  <div class="text-center mb-12">
+    <div class="inline-flex items-center gap-2 bg-brand-50 text-brand-700 rounded-full px-4 py-1.5 text-sm font-semibold mb-5">
+      <span class="w-2 h-2 rounded-full bg-brand-500 pulse-dot"></span>
+      Free SEO Analysis
+    </div>
+    <h1 class="text-4xl sm:text-5xl font-extrabold text-slate-900 leading-tight mb-4">
+      Audit Any Website's SEO<br class="hidden sm:block"/> in Seconds
+    </h1>
+    <p class="text-slate-500 text-lg max-w-xl mx-auto">
+      Get a full technical SEO report — title tags, meta data, headings, images, links, performance, and more.
+    </p>
+  </div>
+
+  <!-- URL Form Card -->
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 max-w-2xl mx-auto mb-12">
+    {% if error %}
+    <div class="mb-5 bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
+      <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form action="/audit" method="POST" id="auditForm">
+      <label for="url" class="block text-sm font-semibold text-slate-700 mb-2">Website URL</label>
+      <div class="flex gap-3">
+        <input
+          type="text"
+          name="url"
+          id="url"
+          placeholder="https://example.com"
+          class="flex-1 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
+          required
+          autocomplete="url"
+        />
+        <button
+          type="submit"
+          id="submitBtn"
+          class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-3 rounded-xl text-sm transition-colors flex items-center gap-2 whitespace-nowrap"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          Analyze
+        </button>
+      </div>
+      <p class="mt-2 text-xs text-slate-400">Include the full URL with https:// — e.g. https://yoursite.com</p>
+    </form>
+  </div>
+
+  <!-- Feature Highlights -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl mx-auto mb-14">
+    {% set features = [
+      ('Technical SEO', 'Checks title, meta, headings, canonical, viewport, schema markup, and more.', 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'),
+      ('On-Page SEO', 'Analyzes content quality, keyword density, image alt text, and internal linking.', 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'),
+      ('Performance', 'Fetches PageSpeed Insights scores: FCP, LCP, and performance opportunities.', 'M13 10V3L4 14h7v7l9-11h-7z')
+    ] %}
+    {% for title, desc, icon in features %}
+    <div class="bg-white border border-slate-200 rounded-xl p-6">
+      <div class="w-10 h-10 bg-brand-50 rounded-lg flex items-center justify-center mb-4">
+        <svg class="w-5 h-5 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="{{ icon }}"/>
+        </svg>
+      </div>
+      <h3 class="font-semibold text-slate-800 mb-1">{{ title }}</h3>
+      <p class="text-slate-500 text-sm leading-relaxed">{{ desc }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Recent Audits -->
+  {% if recent_audits %}
+  <div class="max-w-2xl mx-auto">
+    <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-4">Recent Audits</h2>
+    <div class="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+      {% for audit in recent_audits %}
+      <a href="/audit/{{ audit.id }}" class="flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors group">
+        <div class="min-w-0">
+          <p class="text-sm font-medium text-slate-800 truncate group-hover:text-brand-600 transition-colors">{{ audit.url }}</p>
+          <p class="text-xs text-slate-400 mt-0.5">{{ audit.created_at.strftime('%b %d, %Y %H:%M') }}</p>
+        </div>
+        <div class="flex items-center gap-3 ml-4 flex-shrink-0">
+          {% if audit.status == 'completed' %}
+            <span class="text-sm font-bold
+              {% if audit.seo_score >= 80 %}text-green-600
+              {% elif audit.seo_score >= 50 %}text-amber-500
+              {% else %}text-red-500{% endif %}
+            ">{{ audit.seo_score }}/100</span>
+          {% elif audit.status == 'processing' %}
+            <span class="text-xs text-blue-500 font-medium">Processing...</span>
+          {% else %}
+            <span class="text-xs text-red-400 font-medium">Failed</span>
+          {% endif %}
+          <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+  document.getElementById('auditForm').addEventListener('submit', function() {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Analyzing...';
+  });
+</script>
+{% endblock %}
